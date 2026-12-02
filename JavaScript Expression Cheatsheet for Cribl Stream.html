@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaScript Expression Cheatsheet for Cribl Stream</title>
+<style>
+  body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#1f2328}
+  h1{font-size:1.8rem} h2{margin-top:2rem;border-bottom:1px solid #d0d7de;padding-bottom:.2rem} h3{margin-top:1.5rem}
+  table{border-collapse:collapse;width:100%;margin:1rem 0}
+  th,td{border:1px solid #d0d7de;padding:.4rem .6rem;text-align:left;vertical-align:top}
+  th{background:#f6f8fa}
+  code{background:#f0f2f4;padding:.1rem .3rem;border-radius:4px;font-size:.9em}
+  @media (prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}th{background:#161b22}th,td,h2{border-color:#30363d}code{background:#21262d}}
+</style>
+</head>
+<body>
+<h1>JavaScript Expression Cheatsheet for Cribl Stream</h1>
+<p>Cribl Stream evaluates standard JavaScript in routes, filters and Eval; the first sections cover the language, and the last one covers Cribl-specific syntax and <code>C.*</code> helpers.</p>
+
+<h2>Operators</h2>
+<p>Higher rows bind tighter; use parentheses whenever precedence isn't obvious.</p>
+<table>
+<thead><tr><th>Group</th><th>Operators</th><th>Example → result</th></tr></thead>
+<tbody>
+<tr><td>Member / call</td><td><code>a.b</code> <code>a[b]</code> <code>f()</code> <code>new X()</code></td><td><code>[1,2].length</code> → <code>2</code></td></tr>
+<tr><td>Unary</td><td><code>!</code> <code>-</code> <code>+</code> <code>typeof</code> <code>void</code> <code>delete</code></td><td><code>typeof null</code> → <code>"object"</code></td></tr>
+<tr><td>Exponent (right-assoc)</td><td><code>**</code></td><td><code>2 ** 3 ** 2</code> → <code>512</code></td></tr>
+<tr><td>Multiplicative</td><td><code>*</code> <code>/</code> <code>%</code></td><td><code>7 % 3</code> → <code>1</code></td></tr>
+<tr><td>Additive</td><td><code>+</code> <code>-</code></td><td><code>"a" + 1</code> → <code>"a1"</code></td></tr>
+<tr><td>Shift / bitwise</td><td><code>&lt;&lt;</code> <code>&gt;&gt;</code> <code>&gt;&gt;&gt;</code> <code>&amp;</code> <code>^</code> <code>|</code></td><td><code>5 &amp; 3</code> → <code>1</code></td></tr>
+<tr><td>Relational</td><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code> <code>in</code> <code>instanceof</code></td><td><code>"x" in {x:1}</code> → <code>true</code></td></tr>
+<tr><td>Equality</td><td><code>===</code> <code>!==</code> <code>==</code> <code>!=</code></td><td><code>1 === "1"</code> → <code>false</code></td></tr>
+<tr><td>Logical AND / OR</td><td><code>&amp;&amp;</code> <code>||</code></td><td><code>0 || "d"</code> → <code>"d"</code></td></tr>
+<tr><td>Nullish</td><td><code>??</code></td><td><code>0 ?? 5</code> → <code>0</code></td></tr>
+<tr><td>Conditional</td><td><code>a ? b : c</code></td><td><code>x &gt; 0 ? "pos" : "neg"</code></td></tr>
+<tr><td>Assignment</td><td><code>=</code> <code>+=</code> <code>&amp;&amp;=</code> <code>||=</code> <code>??=</code></td><td><code>a ??= 10</code></td></tr>
+<tr><td>Comma</td><td><code>,</code></td><td><code>(1, 2)</code> → <code>2</code></td></tr>
+</tbody>
+</table>
+<p>Prefer <code>===</code> over <code>==</code>. <code>??</code> can't be mixed with <code>&amp;&amp;</code> or <code>||</code> without parentheses.</p>
+
+<h2>Modern expressions</h2>
+<table>
+<thead><tr><th>Pattern</th><th>Example</th><th>Result / note</th></tr></thead>
+<tbody>
+<tr><td>Optional chaining</td><td><code>user?.address?.city</code></td><td><code>undefined</code> instead of throwing</td></tr>
+<tr><td>Optional call / index</td><td><code>fn?.()</code> <code>arr?.[0]</code></td><td>Skips if <code>fn</code> / <code>arr</code> is nullish</td></tr>
+<tr><td>Nullish default</td><td><code>count ?? 0</code></td><td>Only <code>null</code>/<code>undefined</code> fall through</td></tr>
+<tr><td>Falsy default</td><td><code>name || "anon"</code></td><td>Also replaces <code>0</code>, <code>""</code>, <code>false</code></td></tr>
+<tr><td>Template literal</td><td><code>`Hi ${name}, ${a + b}`</code></td><td>Any expression inside <code>${}</code></td></tr>
+<tr><td>Ternary</td><td><code>ok ? "yes" : "no"</code></td><td>Chain with care; nest sparingly</td></tr>
+<tr><td>Spread (array)</td><td><code>[...a, ...b]</code></td><td>Shallow copy / concat</td></tr>
+<tr><td>Spread (object)</td><td><code>{...base, x: 1}</code></td><td>Later keys win</td></tr>
+<tr><td>Rest</td><td><code>(first, ...rest) =&gt; rest</code></td><td>Collects remaining args</td></tr>
+<tr><td>Array destructuring</td><td><code>const [a, , c] = arr</code></td><td>Skips the second item</td></tr>
+<tr><td>Object destructuring</td><td><code>const {x, y: z = 5} = obj</code></td><td>Rename <code>y</code> to <code>z</code>, default 5</td></tr>
+<tr><td>Short-circuit call</td><td><code>ready &amp;&amp; start()</code></td><td>Runs only if <code>ready</code> is truthy</td></tr>
+<tr><td>Exponent</td><td><code>2 ** 10</code></td><td><code>1024</code></td></tr>
+<tr><td>Numeric separator</td><td><code>1_000_000</code></td><td>Readability only</td></tr>
+<tr><td>Logical assignment</td><td><code>opts.v ??= 1</code></td><td>Assigns only if nullish</td></tr>
+</tbody>
+</table>
+
+<h2>Truthy, falsy and coercion</h2>
+<p>Exactly eight values are falsy: <code>false</code>, <code>0</code>, <code>-0</code>, <code>0n</code>, <code>""</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>. Everything else is truthy, including <code>"0"</code>, <code>[]</code>, <code>{}</code> and <code>"false"</code>.</p>
+<table>
+<thead><tr><th>Expression</th><th>Result</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>"5" + 1</code></td><td><code>"51"</code></td><td><code>+</code> concatenates if either side is a string</td></tr>
+<tr><td><code>"5" - 1</code></td><td><code>4</code></td><td><code>-</code> always converts to numbers</td></tr>
+<tr><td><code>[] + {}</code></td><td><code>"[object Object]"</code></td><td>Both become strings</td></tr>
+<tr><td><code>null == undefined</code></td><td><code>true</code></td><td>Special case of <code>==</code></td></tr>
+<tr><td><code>null == 0</code></td><td><code>false</code></td><td><code>null</code> only equals <code>undefined</code></td></tr>
+<tr><td><code>NaN === NaN</code></td><td><code>false</code></td><td>Use <code>Number.isNaN(x)</code></td></tr>
+<tr><td><code>typeof NaN</code></td><td><code>"number"</code></td><td></td></tr>
+<tr><td><code>0.1 + 0.2</code></td><td><code>0.30000000000000004</code></td><td>Floating point; compare with a tolerance</td></tr>
+<tr><td><code>+"42"</code> / <code>+""</code></td><td><code>42</code> / <code>0</code></td><td>Unary <code>+</code> converts to number</td></tr>
+<tr><td><code>!!value</code></td><td>boolean</td><td>Explicit truthiness check</td></tr>
+<tr><td><code>[10, 9, 1].sort()</code></td><td><code>[1, 10, 9]</code></td><td>Default sort is by string</td></tr>
+<tr><td><code>parseInt("08px")</code></td><td><code>8</code></td><td>Stops at the first non-digit</td></tr>
+</tbody>
+</table>
+
+<h2>Cribl Stream specifics</h2>
+<p>In Cribl Stream, an expression is plain JavaScript evaluated against the current event, whose fields are available as bare variables. The same syntax runs in route filters, Functions' Filter boxes and Eval's value fields.</p>
+
+<h3>Where expressions are used</h3>
+<table>
+<thead><tr><th>Place</th><th>Expression must return</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Route filter</td><td>truthy = event matches</td><td><code>sourcetype=='syslog' &amp;&amp; host.startsWith('fw-')</code></td></tr>
+<tr><td>Function Filter box</td><td>truthy = Function runs on event</td><td><code>severity &gt;= 4</code></td></tr>
+<tr><td>Eval: field value</td><td>value to assign</td><td><code>bytes_kb = bytes / 1024</code></td></tr>
+<tr><td>Eval: remove fields</td><td>field names or wildcards</td><td><code>password</code>, <code>__*</code>, <code>tmp_*</code></td></tr>
+<tr><td>Drop Function filter</td><td>truthy = event dropped</td><td><code>_raw.includes('healthcheck')</code></td></tr>
+<tr><td>Sampling / Suppress key</td><td>string or number</td><td><code>`${host}:${source}`</code></td></tr>
+</tbody>
+</table>
+
+<h3>Event fields and special variables</h3>
+<table>
+<thead><tr><th>Syntax</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>host</code>, <code>source</code>, <code>sourcetype</code>, <code>index</code></td><td>Common event fields, used bare</td></tr>
+<tr><td><code>_raw</code></td><td>Original event text</td></tr>
+<tr><td><code>_time</code></td><td>Epoch <strong>seconds</strong> (can be fractional); <code>Date.now()</code> is milliseconds, so use <code>Date.now()/1000</code></td></tr>
+<tr><td><code>__e</code></td><td>The whole event object, e.g. <code>__e['user-agent']</code></td></tr>
+<tr><td><code>__e['a.b']</code></td><td>Field whose name contains a dot, dash or space</td></tr>
+<tr><td><code>__inputId</code>, <code>__cribl_*</code> style fields</td><td>Internal metadata; fields starting with <code>__</code> are not sent to destinations</td></tr>
+<tr><td><code>C.vars.name</code></td><td>Global variable defined in Cribl</td></tr>
+</tbody>
+</table>
+<p>A field that isn't set is <code>undefined</code>, so guard with <code>?.</code> or <code>??</code> before calling methods: <code>(user ?? '').toLowerCase()</code>.</p>
+
+<h3>Handy patterns</h3>
+<table>
+<thead><tr><th>Goal</th><th>Expression</th></tr></thead>
+<tbody>
+<tr><td>Match a field by regex</td><td><code>/^10\.\d+\.\d+\.\d+$/.test(src_ip)</code></td></tr>
+<tr><td>Case-insensitive contains</td><td><code>_raw.toLowerCase().includes('error')</code></td></tr>
+<tr><td>Match any of several values</td><td><code>['GET','POST'].includes(method)</code></td></tr>
+<tr><td>Status class</td><td><code>status &gt;= 500 &amp;&amp; status &lt; 600</code></td></tr>
+<tr><td>Safe default</td><td><code>env = environment ?? 'unknown'</code></td></tr>
+<tr><td>Build a string</td><td><code>`${host}/${app}`</code></td></tr>
+<tr><td>Negate a match</td><td><code>!source.endsWith('.tmp')</code></td></tr>
+<tr><td>Field exists</td><td><code>typeof user !== 'undefined'</code> or <code>user != null</code></td></tr>
+<tr><td>Lookup</td><td><code>C.Lookup('users.csv','user').match(user)</code></td></tr>
+<tr><td>Hash a value</td><td><code>C.Mask.md5(user)</code></td></tr>
+<tr><td>Base64 decode</td><td><code>C.Decode.base64(payload)</code></td></tr>
+<tr><td>Parse a timestamp</td><td><code>C.Time.strptime('%Y-%m-%d', date)</code></td></tr>
+</tbody>
+</table>
+<p>The <code>C.*</code> helpers (<code>C.Lookup</code>, <code>C.Mask</code>, <code>C.Crypto</code>, <code>C.Decode</code>, <code>C.Encode</code>, <code>C.Time</code>, <code>C.Net</code>, <code>C.Text</code>) are available in expressions. Exact function names and signatures vary by Cribl version, so confirm them in the expression editor's autocomplete or Cribl's expression docs before relying on them in production.</p>
+
+<h3>Gotchas in Cribl</h3>
+<ul>
+<li>Filters are evaluated per event; avoid heavy regex on <code>_raw</code> in route filters at high volume.</li>
+<li>Values extracted by Regex Extract or Parser are often strings: wrap with <code>Number(x)</code> or <code>+x</code> before comparing.</li>
+<li>In Eval, assigning <code>undefined</code> or <code>null</code> typically leaves or clears the field; use the remove-fields list to delete it.</li>
+<li>A route filter of <code>true</code> matches everything; put catch-all routes last and mind the Final flag.</li>
+</ul>
+</body>
+</html>
